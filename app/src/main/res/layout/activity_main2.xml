@@ -9,10 +9,10 @@
     android:padding="20dp"
     tools:context=".MainActivity2">
 
-    <com.longtv.imagegrid.CustomMapView
-        android:id="@+id/map_view"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"/>
+<!--    <com.longtv.imagegrid.CustomMapView-->
+<!--        android:id="@+id/map_view"-->
+<!--        android:layout_width="match_parent"-->
+<!--        android:layout_height="match_parent"/>-->
 
 
 </LinearLayout>

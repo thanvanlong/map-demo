@@ -45,7 +45,7 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-    implementation("org.maplibre.gl:android-sdk:10.0.2")
+    implementation("org.maplibre.gl:android-sdk:11.5.0")
     implementation("org.maplibre.gl:android-sdk-geojson:5.9.0")
     implementation("io.coil-kt:coil:2.5.0")
     implementation("org.maplibre.gl:android-plugin-annotation-v9:1.0.0")

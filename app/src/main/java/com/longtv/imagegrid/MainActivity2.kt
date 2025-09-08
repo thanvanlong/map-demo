@@ -1,39 +1,77 @@
 package com.longtv.imagegrid
 
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.drawable.AnimationDrawable
+import android.content.Context
 import android.os.Bundle
-import android.text.Html
-import android.widget.ImageView
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
+import android.util.Log
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.widget.AppCompatTextView
-import androidx.core.text.toSpannable
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.chip.ChipDrawable
-import io.noties.markwon.Markwon
-import org.commonmark.node.Document
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.offline.OfflineManager
+import org.maplibre.android.offline.OfflineRegion
+import org.maplibre.android.offline.OfflineTilePyramidRegionDefinition
 
 class MainActivity2 : AppCompatActivity() {
+    private lateinit var mapView: MapView
+    private lateinit var mapLibreMap: MapLibreMap
+    private lateinit var offlineManager: OfflineManager
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        //an di
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_main2)
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
+        mapView = MapView(this)
+        setContentView(mapView)
+        mapView.onCreate(savedInstanceState)
+
+        mapView.getMapAsync { map ->
+            mapLibreMap = map
+            offlineManager = OfflineManager.getInstance(this)
+
+            // List all downloaded regions
+            offlineManager.listOfflineRegions(object : OfflineManager.ListOfflineRegionsCallback {
+                override fun onList(offlineRegions: Array<OfflineRegion>?) {
+                    if (offlineRegions?.isNullOrEmpty() == true) {
+                        Toast.makeText(this@MainActivity2, "No offline regions found", Toast.LENGTH_SHORT).show()
+                        return
+                    }
+
+                    // Pick the first region for demo
+                    val offlineRegion = offlineRegions[0]
+
+                    // Get metadata (we stored name in JSON during download)
+                    val metadata = offlineRegion.metadata
+                    val regionName = metadata?.toString(Charsets.UTF_8) ?: "Unnamed region"
+
+                    Toast.makeText(this@MainActivity2, "Loading $regionName", Toast.LENGTH_SHORT).show()
+
+                    // Load style from region definition
+                    val definition = offlineRegion.definition
+                    val styleUrl = definition.styleURL
+
+                    mapLibreMap.setStyle(styleUrl) { style ->
+                        // Zoom to region bounds
+                        if (definition is OfflineTilePyramidRegionDefinition) {
+                            val bounds = definition.bounds
+                            val center = bounds?.center
+                            mapLibreMap.cameraPosition = CameraPosition.Builder()
+                                .target(center)
+                                .zoom(definition.minZoom)
+                                .build()
+                        }
+                    }
+                }
+
+                override fun onError(error: String) {
+                    Toast.makeText(this@MainActivity2, "Error: $error", Toast.LENGTH_SHORT).show()
+                }
+            })
         }
-
-        val mapView = findViewById<CustomMapView>(R.id.map_view)
-        mapView.initialize(
-            "https://api.maptiler.com/maps/streets/style.json?key=fU3vlMsMn4Jb6dnEIFsx"
-        )
-
-
     }
+
+    override fun onStart() { super.onStart(); mapView.onStart() }
+    override fun onResume() { super.onResume(); mapView.onResume() }
+    override fun onPause() { super.onPause(); mapView.onPause() }
+    override fun onStop() { super.onStop(); mapView.onStop() }
+    override fun onDestroy() { super.onDestroy(); mapView.onDestroy() }
+    override fun onLowMemory() { super.onLowMemory(); mapView.onLowMemory() }
 }
