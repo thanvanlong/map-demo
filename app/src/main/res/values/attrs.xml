@@ -1,0 +1,9 @@
+<resources>
+    <!-- Tự định nghĩa lại các attribute thường dùng trong Mapbox v9 -->
+    <declare-styleable name="MapView">
+        <attr name="mapbox_uiRotateGestures" format="boolean" />
+        <attr name="mapbox_uiZoomGestures" format="boolean" />
+        <attr name="mapbox_uiScrollGestures" format="boolean" />
+        <attr name="mapbox_uiTiltGestures" format="boolean" />
+    </declare-styleable>
+</resources>

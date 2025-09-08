@@ -33,6 +33,9 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+    buildFeatures {
+        viewBinding = true
+    }
 }
 
 dependencies {
@@ -49,6 +52,7 @@ dependencies {
     implementation("org.maplibre.gl:android-sdk-geojson:5.9.0")
     implementation("io.coil-kt:coil:2.5.0")
     implementation("org.maplibre.gl:android-plugin-annotation-v9:1.0.0")
+    implementation("org.maplibre.gl:android-plugin-offline-v9:1.0.0")
     implementation("io.noties.markwon:core:4.6.2")
 
 }

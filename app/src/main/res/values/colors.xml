@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="colorPrimary">@color/maplibreBlue</color>
+    <color name="colorPrimaryDark">@color/maplibreBlueDark</color>
+    <color name="colorAccent">@color/maplibreRed</color>
+
+    <color name="materialGrey">#F5F5F5</color>
+    <color name="materialDarkGrey">#DFDFDF</color>
+
+    <color name="maplibreWhite">#ffffff</color>
+    <color name="maplibreCyan">#3BB2D0</color>
+    <color name="maplibreGreen">#56B881</color>
+    <color name="maplibreBlue">#3887BE</color>
+    <color name="maplibreBlueDark">#1F6EA5</color>
+    <color name="maplibrePurple">#8A8ACB</color>
+    <color name="maplibrePurpleDark">#7171b2</color>
+    <color name="maplibrePurpleLight">#A4A4E5</color>
+
+    <color name="maplibreDenim">#50667F</color>
+    <color name="maplibreTeal">#41AFA5</color>
+    <color name="maplibreOrange">#F9886C</color>
+    <color name="maplibreRed">#E55E5E</color>
+    <color name="maplibrePink">#ED6498</color>
+    <color name="maplibreMustard">#FBB03B</color>
+    <color name="maplibreNavy">#28353D</color>
+    <color name="maplibreNavyDark">#222B30</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 </resources>

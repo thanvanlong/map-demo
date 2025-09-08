@@ -6,6 +6,8 @@ import android.graphics.drawable.Drawable
 import android.util.AttributeSet
 import android.view.Gravity
 import android.widget.ImageView
+import android.graphics.Color
+import android.widget.Toast
 import androidx.annotation.Px
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.use
@@ -20,6 +22,18 @@ import com.mapbox.mapboxsdk.maps.Style
 import com.mapbox.mapboxsdk.plugins.annotation.SymbolManager
 import com.mapbox.mapboxsdk.plugins.annotation.SymbolOptions
 import com.mapbox.mapboxsdk.style.layers.Property
+import com.mapbox.geojson.Feature
+import com.mapbox.geojson.FeatureCollection
+import com.mapbox.geojson.Polygon
+import com.mapbox.mapboxsdk.camera.CameraUpdateFactory
+import com.mapbox.mapboxsdk.style.sources.GeoJsonSource
+import com.mapbox.mapboxsdk.style.layers.FillLayer
+import com.mapbox.mapboxsdk.style.layers.LineLayer
+import com.mapbox.mapboxsdk.style.layers.PropertyFactory.*
+import com.mapbox.mapboxsdk.geometry.LatLngBounds
+import com.mapbox.mapboxsdk.offline.*
+import com.mapbox.mapboxsdk.style.layers.RasterLayer
+import com.mapbox.mapboxsdk.style.sources.RasterSource
 
 private const val USER_PIN_ID = "user-pin-id"
 
@@ -30,7 +44,12 @@ class CustomMapView @JvmOverloads constructor(
 ) : MapView(context, attrs, defStyleAttr) {
 
     private var pendingState: MapState? = null
+    private var firstPoint: LatLng? = null
+    private var secondPoint: LatLng? = null
 
+    private val GRID_SOURCE_ID = "grid-source"
+    private val GRID_FILL_LAYER_ID = "grid-fill-layer"
+    private val GRID_LINE_LAYER_ID = "grid-line-layer"
     data class MapRefs(
         val map: MapboxMap,
         val symbolManager: SymbolManager,
@@ -96,6 +115,7 @@ class CustomMapView @JvmOverloads constructor(
             pendingState = null
         }
     }
+
 
     private fun initLocateButton(map: MapboxMap) {
         if (showLocationButton) {
@@ -204,8 +224,126 @@ class CustomMapView @JvmOverloads constructor(
                 uncertainty = null
             )
         }
+    fun enableGridDrawing(cellSizeLat: Double = 0.001, cellSizeLon: Double = 0.001) {
+        getMapAsync { map ->
+
+            map.addOnMapClickListener { point ->
+                if (firstPoint == null) {
+                    firstPoint = point
+                } else {
+                    secondPoint = point
+                    drawGrid(firstPoint!!, secondPoint!!, cellSizeLat, cellSizeLon)
+                    firstPoint = null
+                    secondPoint = null
+                }
+                true
+            }
+        }
+    }
+
+    private fun drawGrid(a: LatLng, b: LatLng, cellSizeLat: Double, cellSizeLon: Double) {
+        val latMin = minOf(a.latitude, b.latitude)
+        val latMax = maxOf(a.latitude, b.latitude)
+        val lonMin = minOf(a.longitude, b.longitude)
+        val lonMax = maxOf(a.longitude, b.longitude)
+
+        val features = mutableListOf<Feature>()
+
+        var lat = latMin
+        while (lat < latMax) {
+            var lon = lonMin
+            while (lon < lonMax) {
+                val cell = Polygon.fromLngLats(
+                    listOf(
+                        listOf(
+                            com.mapbox.geojson.Point.fromLngLat(lon, lat),
+                            com.mapbox.geojson.Point.fromLngLat(lon + cellSizeLon, lat),
+                            com.mapbox.geojson.Point.fromLngLat(lon + cellSizeLon, lat + cellSizeLat),
+                            com.mapbox.geojson.Point.fromLngLat(lon, lat + cellSizeLat),
+                            com.mapbox.geojson.Point.fromLngLat(lon, lat) // close ring
+                        )
+                    )
+                )
+                features.add(Feature.fromGeometry(cell))
+                lon += cellSizeLon
+            }
+            lat += cellSizeLat
+        }
+
+        val collection = FeatureCollection.fromFeatures(features)
+        val source = GeoJsonSource(GRID_SOURCE_ID, collection)
+
+        mapRefs?.style?.let { style ->
+            if (style.getSource(GRID_SOURCE_ID) == null) {
+                style.addSource(source)
+                style.addLayer(FillLayer(GRID_FILL_LAYER_ID, GRID_SOURCE_ID).withProperties(
+                    fillColor(Color.parseColor("#00000000")), // trong suốt đỏ nhạt
+                    fillOpacity(0.2f)
+                ))
+                style.addLayer(LineLayer(GRID_LINE_LAYER_ID, GRID_SOURCE_ID).withProperties(
+                    lineColor(Color.BLACK),
+                    lineWidth(1.0f)
+                ))
+            } else {
+                val s = style.getSourceAs<GeoJsonSource>(GRID_SOURCE_ID)
+                s?.setGeoJson(collection)
+            }
+        }
+    }
 }
 
+fun downloadOfflineRegion(
+    context: Context,
+    regionId: String,
+    latNorth: Double,
+    lonEast: Double,
+    latSouth: Double,
+    lonWest: Double,
+    minZoom: Double,
+    maxZoom: Double,
+    styleUrl: String,
+    onComplete: ((region: OfflineRegion?) -> Unit)? = null
+) {
+    val offlineManager = OfflineManager.getInstance(context)
+
+    val definition = OfflineTilePyramidRegionDefinition(
+        styleUrl,
+        LatLngBounds.from(latNorth, lonEast, latSouth, lonWest),
+        minZoom,
+        maxZoom,
+        context.resources.displayMetrics.density
+    )
+
+    val metadata = "{\"name\":\"$regionId\"}".toByteArray()
+
+    offlineManager.createOfflineRegion(definition, metadata,
+        object : OfflineManager.CreateOfflineRegionCallback {
+            override fun onCreate(region: OfflineRegion) {
+                region.setDownloadState(OfflineRegion.STATE_ACTIVE)
+
+                region.setObserver(object : OfflineRegion.OfflineRegionObserver {
+                    override fun onStatusChanged(status: OfflineRegionStatus) {
+                        if (status.isComplete) {
+                            onComplete?.invoke(region)
+                        }
+                    }
+
+                    override fun onError(error: OfflineRegionError) {
+                        onComplete?.invoke(null)
+                    }
+
+                    override fun mapboxTileCountLimitExceeded(limit: Long) {
+                        onComplete?.invoke(null)
+                    }
+                })
+            }
+
+            override fun onError(error: String) {
+                onComplete?.invoke(null)
+            }
+        }
+    )
+}
 
 
 interface LocationTargetChangeListener {
