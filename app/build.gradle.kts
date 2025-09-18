@@ -33,6 +33,19 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
+
+    buildFeatures {
+        viewBinding = true
+    }
+
+    packaging {
+        resources {
+            excludes += "META-INF/NOTICE.md"
+            excludes += "META-INF/LICENSE.md"
+            excludes += "META-INF/LICENSE.txt"
+            excludes += "META-INF/DEPENDENCIES"
+        }
+    }
 }
 
 dependencies {
@@ -50,5 +63,12 @@ dependencies {
     implementation("io.coil-kt:coil:2.5.0")
     implementation("org.maplibre.gl:android-plugin-annotation-v9:1.0.0")
     implementation("io.noties.markwon:core:4.6.2")
+    implementation("com.graphhopper:graphhopper-core:6.2")
+    val media3_version = "1.8.0"
+    implementation("androidx.media3:media3-exoplayer:$media3_version")
+    implementation("androidx.media3:media3-exoplayer-rtsp:$media3_version")
 
+    implementation("androidx.media3:media3-ui:$media3_version")
+    implementation ("com.github.pedroSG94:RTSP-Server:1.3.6")
+    implementation("com.github.pedroSG94.RootEncoder:library:2.6.1")
 }

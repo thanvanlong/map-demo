@@ -1,12 +1,9 @@
 package com.longtv.imagegrid
 
-import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import org.maplibre.android.camera.CameraPosition
-import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.offline.OfflineManager
@@ -30,17 +27,17 @@ class MainActivity2 : AppCompatActivity() {
             // List all downloaded regions
             offlineManager.listOfflineRegions(object : OfflineManager.ListOfflineRegionsCallback {
                 override fun onList(offlineRegions: Array<OfflineRegion>?) {
-                    if (offlineRegions?.isNullOrEmpty() == true) {
+                    if (offlineRegions?.size == 0) {
                         Toast.makeText(this@MainActivity2, "No offline regions found", Toast.LENGTH_SHORT).show()
                         return
                     }
 
                     // Pick the first region for demo
-                    val offlineRegion = offlineRegions[0]
+                    val offlineRegion = offlineRegions!![0]
 
                     // Get metadata (we stored name in JSON during download)
                     val metadata = offlineRegion.metadata
-                    val regionName = metadata?.toString(Charsets.UTF_8) ?: "Unnamed region"
+                    val regionName = metadata.toString()
 
                     Toast.makeText(this@MainActivity2, "Loading $regionName", Toast.LENGTH_SHORT).show()
 
